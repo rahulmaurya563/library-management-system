@@ -8,6 +8,6 @@ public class HelloController {
 
     @GetMapping("/hello")
     public String hello() {
-        return "Hello Rahul! Welcome to Spring Boot 🚀";
+        return "Hello Maurya! Welcome to Spring Boot 🚀";
     }
 }
