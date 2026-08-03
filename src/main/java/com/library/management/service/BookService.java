@@ -49,4 +49,15 @@ public class BookService {
 public List<Book> searchBooksByAuthor(String author) {
     return bookRepository.findByAuthorContainingIgnoreCase(author);
 }
+public List<Book> searchByTitle(String title) {
+    return bookRepository.findByTitleContainingIgnoreCase(title);
+}
+
+public List<Book> searchByAuthor(String author) {
+    return bookRepository.findByAuthorContainingIgnoreCase(author);
+}
+
+public Book searchByIsbn(String isbn) {
+    return bookRepository.findByIsbn(isbn).orElse(null);
+}
 }

@@ -43,4 +43,18 @@ public String deleteBook(@PathVariable Long id) {
     bookService.deleteBook(id);
     return "Book deleted successfully!";
 }
+@GetMapping("/search/title")
+public List<Book> searchByTitle(@RequestParam String title) {
+    return bookService.searchByTitle(title);
+}
+
+@GetMapping("/search/author")
+public List<Book> searchByAuthor(@RequestParam String author) {
+    return bookService.searchByAuthor(author);
+}
+
+@GetMapping("/search/isbn")
+public Book searchByIsbn(@RequestParam String isbn) {
+    return bookService.searchByIsbn(isbn);
+}
 }
