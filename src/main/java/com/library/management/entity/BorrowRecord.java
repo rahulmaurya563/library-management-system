@@ -22,6 +22,8 @@ public class BorrowRecord {
 
     private LocalDate returnDate;
 
+    private LocalDate dueDate;
+
     private String status;
 
     public BorrowRecord() {
@@ -66,6 +68,13 @@ public class BorrowRecord {
     public LocalDate getBorrowDate() {
         return borrowDate;
     }
+    public LocalDate getDueDate() {
+    return dueDate;
+}
+
+public void setDueDate(LocalDate dueDate) {
+    this.dueDate = dueDate;
+}
 
     public void setBorrowDate(LocalDate borrowDate) {
         this.borrowDate = borrowDate;

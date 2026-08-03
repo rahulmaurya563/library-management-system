@@ -3,13 +3,16 @@ package com.library.management.service;
 import com.library.management.entity.Book;
 import com.library.management.entity.BorrowRecord;
 import com.library.management.entity.Member;
+import com.library.management.entity.Fine;
 import com.library.management.repository.BookRepository;
 import com.library.management.repository.BorrowRecordRepository;
 import com.library.management.repository.MemberRepository;
+import com.library.management.repository.FineRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class BorrowRecordService {
@@ -22,6 +25,9 @@ public class BorrowRecordService {
 
     @Autowired
     private MemberRepository memberRepository;
+
+    @Autowired
+    private FineRepository fineRepository;
 
     // Borrow Book
     public BorrowRecord borrowBook(Long bookId, Long memberId) {
@@ -46,6 +52,7 @@ public class BorrowRecordService {
         record.setBook(book);
         record.setMember(member);
         record.setBorrowDate(LocalDate.now());
+        record.setDueDate(LocalDate.now().plusDays(7));
         record.setReturnDate(null);
         record.setStatus("BORROWED");
 
@@ -53,16 +60,14 @@ public class BorrowRecordService {
     }
 
     // Return Book
-    public BorrowRecord returnBook(Long borrowRecordId) {
+    public BorrowRecord returnBook(Long borrowId) {
 
-        BorrowRecord record =
-                borrowRecordRepository.findById(borrowRecordId).orElse(null);
+        BorrowRecord record = borrowRecordRepository.findById(borrowId).orElse(null);
 
         if (record == null) {
             return null;
         }
 
-        // Already returned
         if ("RETURNED".equals(record.getStatus())) {
             return record;
         }
@@ -76,6 +81,25 @@ public class BorrowRecordService {
         record.setReturnDate(LocalDate.now());
         record.setStatus("RETURNED");
 
-        return borrowRecordRepository.save(record);
+        BorrowRecord updatedRecord = borrowRecordRepository.save(record);
+
+        // Create fine if returned late
+        if (updatedRecord.getReturnDate().isAfter(updatedRecord.getDueDate())) {
+
+            long lateDays = ChronoUnit.DAYS.between(
+                    updatedRecord.getDueDate(),
+                    updatedRecord.getReturnDate());
+
+            Fine fine = new Fine();
+            fine.setBorrowRecord(updatedRecord);
+            fine.setAmount(lateDays * 10);
+            fine.setPaid(false);
+
+            fineRepository.save(fine);
+
+            System.out.println("Fine Created: ₹" + fine.getAmount());
+        }
+
+        return updatedRecord;
     }
 }
