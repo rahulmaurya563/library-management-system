@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import java.util.List;
-
+import org.springframework.data.domain.Page;
 @RestController
 @RequestMapping("/books")
 public class BookController {
@@ -20,11 +20,14 @@ public class BookController {
     return bookService.saveBook(book);
      }
 
-    // Get all books
+    // Get books with pagination
     @GetMapping
-    public List<Book> getAllBooks() {
-        return bookService.getAllBooks();
-    }
+        public Page<Book> getAllBooks(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "5") int size) {
+
+    return bookService.getBooks(page, size);
+}
     @GetMapping("/search")
      public List<Book> searchBooksByTitle(@RequestParam String title) {
      return bookService.searchBooksByTitle(title);
