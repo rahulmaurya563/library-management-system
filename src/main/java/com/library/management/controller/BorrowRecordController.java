@@ -3,8 +3,11 @@ package com.library.management.controller;
 import com.library.management.entity.BorrowRecord;
 import com.library.management.service.BorrowRecordService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
+
 @RestController
 @RequestMapping("/borrow")
 public class BorrowRecordController {
@@ -12,7 +15,12 @@ public class BorrowRecordController {
     @Autowired
     private BorrowRecordService borrowRecordService;
 
-    // Borrow Book
+    // =========================
+    // ADMIN & USER
+    // =========================
+
+    // Borrow a book
+    @PreAuthorize("hasAnyRole('ADMIN','USER')")
     @PostMapping
     public BorrowRecord borrowBook(@RequestParam Long bookId,
                                    @RequestParam Long userId) {
@@ -20,27 +28,35 @@ public class BorrowRecordController {
         return borrowRecordService.borrowBook(bookId, userId);
     }
 
-    // Return Book
+    // Return a book
+    @PreAuthorize("hasAnyRole('ADMIN','USER')")
     @PutMapping("/return/{id}")
     public BorrowRecord returnBook(@PathVariable Long id) {
 
         return borrowRecordService.returnBook(id);
     }
-    // Get all borrow records
-@GetMapping
-public List<BorrowRecord> getAllBorrowRecords() {
-    return borrowRecordService.getAllBorrowRecords();
-}
 
-// Get borrow record by ID
-@GetMapping("/{id}")
-public BorrowRecord getBorrowRecord(@PathVariable Long id) {
-    return borrowRecordService.getBorrowRecordById(id);
-}
+    // View all borrow records
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping
+    public List<BorrowRecord> getAllBorrowRecords() {
 
-// Get borrow history of a user
-@GetMapping("/user/{userId}")
-public List<BorrowRecord> getBorrowHistory(@PathVariable Long userId) {
-    return borrowRecordService.getBorrowHistory(userId);
-}
+        return borrowRecordService.getAllBorrowRecords();
+    }
+
+    // View borrow record by ID
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{id}")
+    public BorrowRecord getBorrowRecord(@PathVariable Long id) {
+
+        return borrowRecordService.getBorrowRecordById(id);
+    }
+
+    // View borrow history
+    @PreAuthorize("hasAnyRole('ADMIN','USER')")
+    @GetMapping("/user/{userId}")
+    public List<BorrowRecord> getBorrowHistory(@PathVariable Long userId) {
+
+        return borrowRecordService.getBorrowHistory(userId);
+    }
 }
