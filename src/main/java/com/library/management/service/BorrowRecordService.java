@@ -2,15 +2,15 @@ package com.library.management.service;
 
 import com.library.management.entity.Book;
 import com.library.management.entity.BorrowRecord;
-import com.library.management.entity.Member;
 import com.library.management.entity.Fine;
+import com.library.management.entity.User;
 import com.library.management.repository.BookRepository;
 import com.library.management.repository.BorrowRecordRepository;
-import com.library.management.repository.MemberRepository;
 import com.library.management.repository.FineRepository;
+import com.library.management.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
+import java.util.List;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
@@ -24,37 +24,35 @@ public class BorrowRecordService {
     private BookRepository bookRepository;
 
     @Autowired
-    private MemberRepository memberRepository;
+    private UserRepository userRepository;
 
     @Autowired
     private FineRepository fineRepository;
 
     // Borrow Book
-    public BorrowRecord borrowBook(Long bookId, Long memberId) {
+    public BorrowRecord borrowBook(Long bookId, Long userId) {
 
-        Book book = bookRepository.findById(bookId).orElse(null);
-        Member member = memberRepository.findById(memberId).orElse(null);
+        Book book = bookRepository.findById(bookId)
+                .orElseThrow(() -> new RuntimeException("Book not found"));
 
-        if (book == null || member == null) {
-            return null;
-        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (book.getQuantity() <= 0) {
-            return null;
+            throw new RuntimeException("Book is out of stock");
         }
 
-        // Reduce quantity
+        // Reduce available quantity
         book.setQuantity(book.getQuantity() - 1);
         bookRepository.save(book);
 
         // Create borrow record
         BorrowRecord record = new BorrowRecord();
         record.setBook(book);
-        record.setMember(member);
+        record.setUser(user);
         record.setBorrowDate(LocalDate.now());
         record.setDueDate(LocalDate.now().plusDays(7));
         record.setReturnDate(null);
-        record.setStatus("BORROWED");
 
         return borrowRecordRepository.save(record);
     }
@@ -62,14 +60,12 @@ public class BorrowRecordService {
     // Return Book
     public BorrowRecord returnBook(Long borrowId) {
 
-        BorrowRecord record = borrowRecordRepository.findById(borrowId).orElse(null);
+        BorrowRecord record = borrowRecordRepository.findById(borrowId)
+                .orElseThrow(() -> new RuntimeException("Borrow record not found"));
 
-        if (record == null) {
-            return null;
-        }
-
-        if ("RETURNED".equals(record.getStatus())) {
-            return record;
+        // Already returned
+        if (record.getReturnDate() != null) {
+            throw new RuntimeException("Book has already been returned");
         }
 
         // Increase book quantity
@@ -77,13 +73,12 @@ public class BorrowRecordService {
         book.setQuantity(book.getQuantity() + 1);
         bookRepository.save(book);
 
-        // Update borrow record
+        // Set return date
         record.setReturnDate(LocalDate.now());
-        record.setStatus("RETURNED");
 
         BorrowRecord updatedRecord = borrowRecordRepository.save(record);
 
-        // Create fine if returned late
+        // Fine calculation
         if (updatedRecord.getReturnDate().isAfter(updatedRecord.getDueDate())) {
 
             long lateDays = ChronoUnit.DAYS.between(
@@ -92,7 +87,7 @@ public class BorrowRecordService {
 
             Fine fine = new Fine();
             fine.setBorrowRecord(updatedRecord);
-            fine.setAmount(lateDays * 10);
+            fine.setAmount(lateDays * 10); // ₹10 per day
             fine.setPaid(false);
 
             fineRepository.save(fine);
@@ -102,4 +97,21 @@ public class BorrowRecordService {
 
         return updatedRecord;
     }
+    // Get all borrow records
+public List<BorrowRecord> getAllBorrowRecords() {
+    return borrowRecordRepository.findAll();
+}
+
+// Get borrow record by id
+public BorrowRecord getBorrowRecordById(Long id) {
+
+    return borrowRecordRepository.findById(id)
+            .orElse(null);
+}
+
+// Get borrow history of a user
+public List<BorrowRecord> getBorrowHistory(Long userId) {
+
+    return borrowRecordRepository.findByUserId(userId);
+}
 }

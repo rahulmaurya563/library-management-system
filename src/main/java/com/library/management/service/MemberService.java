@@ -1,39 +1,61 @@
 package com.library.management.service;
 
 import com.library.management.entity.Member;
+import com.library.management.exception.ResourceNotFoundException;
 import com.library.management.repository.MemberRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class MemberService {
 
-    private final MemberRepository repository;
+    @Autowired
+    private MemberRepository memberRepository;
 
-    public MemberService(MemberRepository repository) {
-        this.repository = repository;
+    // Add Member
+    public Member saveMember(Member member) {
+        return memberRepository.save(member);
     }
 
+    // Get All Members
     public List<Member> getAllMembers() {
-        return repository.findAll();
+        return memberRepository.findAll();
     }
 
-    public Optional<Member> getMemberById(Long id) {
-        return repository.findById(id);
+    // Get Member By ID
+    public Member getMemberById(Long id) {
+
+        return memberRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Member not found with id : " + id));
     }
 
-    public Member addMember(Member member) {
-        return repository.save(member);
+    // Update Member
+    public Member updateMember(Long id, Member updatedMember) {
+
+        Member member = memberRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Member not found with id : " + id));
+
+        member.setName(updatedMember.getName());
+        member.setEmail(updatedMember.getEmail());
+
+        // Uncomment if your Member entity has these fields
+        // member.setPhone(updatedMember.getPhone());
+        // member.setAddress(updatedMember.getAddress());
+
+        return memberRepository.save(member);
     }
 
-    public Member updateMember(Long id, Member member) {
-        member.setId(id);
-        return repository.save(member);
-    }
-
+    // Delete Member
     public void deleteMember(Long id) {
-        repository.deleteById(id);
+
+        if (!memberRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Member not found with id : " + id);
+        }
+
+        memberRepository.deleteById(id);
     }
 }
